@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>由布市 予算ナビ</title>
+<style>
+  :root{
+    --bg:#e2f1e2; --card:#ffffff; --ink:#1e2a26; --sub:#5a6b63; --line:#dce8dc;
+    --teal:#0f8a6d; --teal-dark:#0b6e57; --teal-soft:#cdeadd;
+    --c-general:#2a9d8f; --c-kokken:#7d8ca3; --c-bond:#d99a4e; --c-other:#a8a294;
+    --n-general:#0f8a6d; --n-kokken:#54657d; --n-bond:#b97a2e; --n-other:#7c7768;
+    --node-plain:#4a5750; --footer:#22302c; --footer-ink:#e8f2ec;
+    --warn-bg:#fff8db; --warn-line:#e8d98a; --bar-track:#e6efe6;
+    --down:#b04a2a;
+    --shadow:0 2px 14px rgba(30,60,45,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14201b; --card:#1e2c26; --ink:#eaf3ee; --sub:#a9bcb1; --line:#31453b;
+      --teal:#3ec9a7; --teal-dark:#3ec9a7; --teal-soft:#23463a;
+      --c-general:#35b39c; --c-kokken:#8fa1ba; --c-bond:#e0aa63; --c-other:#b3ad9d;
+      --n-general:#2bb894; --n-kokken:#7e93b0; --n-bond:#d99a4e; --n-other:#9d9887;
+      --node-plain:#93a69b; --footer:#0d1512; --footer-ink:#d9e8df;
+      --warn-bg:#33301c; --warn-line:#6b6234; --bar-track:#2a3b33;
+      --down:#e59a76;
+      --shadow:0 2px 14px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+    line-height:1.65;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button{font:inherit;cursor:pointer;min-height:2.25rem}
+  a{color:var(--teal-dark)}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+  /* header / intro */
+  .topnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 18px}
+  .topnav a{display:inline-flex;align-items:center;min-height:36px;padding:6px 16px;border-radius:999px;
+    background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem;box-shadow:var(--shadow)}
+  .topnav a.primary{background:var(--teal-soft);outline:1.5px solid var(--teal)}
+  h1{font-size:clamp(1.55rem,4.5vw,2.3rem);line-height:1.3;margin:0 0 8px;letter-spacing:.01em}
+  .badge{display:inline-block;vertical-align:middle;background:#f5e663;color:#4a4205;font-size:.78rem;
+    font-weight:800;border-radius:999px;padding:2px 12px;margin-left:10px}
+  .lead{color:var(--sub);max-width:46em;margin:0 0 16px}
+  .notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:14px;
+    padding:12px 16px;font-size:.9rem;margin:0 0 22px}
+  .notice strong{font-weight:800}
+  /* stat cards */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+  .stat{background:var(--card);border-radius:20px;padding:20px 22px;box-shadow:var(--shadow)}
+  .stat .label{color:var(--sub);font-size:.88rem;font-weight:700;line-height:1.5;min-height:2.6em}
+  .stat .value{font-size:clamp(1.7rem,3.4vw,2.3rem);font-weight:800;line-height:1.2;margin:4px 0 2px}
+  .stat .value small{font-size:1rem;font-weight:700}
+  .stat .note{color:var(--sub);font-size:.86rem}
+  .insight{background:var(--card);border-radius:20px;padding:16px 22px;box-shadow:var(--shadow);
+    margin-bottom:22px;font-size:.98rem}
+  .insight b{color:var(--teal-dark)}
+  .insight-yoy{background:var(--teal-soft);margin-bottom:14px}
+  /* flow */
+  .flow-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .flow-grid>*{min-width:0}
+  .panel{background:var(--card);border-radius:24px;padding:24px;box-shadow:var(--shadow);min-width:0}
+  .panel h2{margin:0 0 6px;font-size:1.35rem}
+  .panel .desc{color:var(--sub);margin:0 0 8px;font-size:.95rem}
+  .scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  .scroll-x svg{display:block;min-width:760px;width:100%;height:auto}
+  .hint{color:var(--sub);font-size:.82rem;margin:2px 0 0}
+  @media (min-width:900px){ .hint{display:none} }
+  svg text{fill:var(--ink);font-family:inherit}
+  .node-label{font-size:13.5px;font-weight:700}
+  .node-amt{font-size:11.5px;fill:var(--sub)}
+  .node-rect{cursor:pointer}
+  .node-rect:focus{outline:none;stroke:var(--teal);stroke-width:2.5}
+  .flow-path{transition:opacity .25s}
+  .f-general{fill:var(--c-general)} .f-kokken{fill:var(--c-kokken)}
+  .f-bond{fill:var(--c-bond)} .f-other{fill:var(--c-other)}
+  .n-general{fill:var(--n-general)} .n-kokken{fill:var(--n-kokken)}
+  .n-bond{fill:var(--n-bond)} .n-other{fill:var(--n-other)} .n-plain{fill:var(--node-plain)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.86rem;color:var(--sub);margin:10px 0 14px}
+  .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .reset-btn{background:var(--card);color:var(--ink);border:1.5px solid var(--ink);
+    border-radius:999px;padding:6px 20px;font-weight:700}
+  .reset-btn:hover{background:var(--teal-soft)}
+  .flow-note{color:var(--sub);font-size:.88rem;margin:14px 0 0}
+  /* detail panel */
+  .detail{position:sticky;top:16px}
+  .detail .kind{color:var(--teal-dark);font-weight:800;font-size:.85rem}
+  .detail h3{margin:2px 0 4px;font-size:1.3rem;line-height:1.4}
+  .detail .amount{font-size:2rem;font-weight:800;line-height:1.25}
+  .detail .amount small{font-size:1rem}
+  .detail .sub{color:var(--sub);font-size:.9rem;margin:4px 0 12px}
+  .detail p.body{font-size:.94rem;margin:0 0 14px}
+  .detail h4{margin:16px 0 6px;font-size:.95rem}
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+  .rows li:last-child{border-bottom:none}
+  .rows .r-top{display:flex;justify-content:space-between;gap:12px}
+  .rows .r-amt{font-weight:700;white-space:nowrap}
+  .rows .r-bar{height:5px;border-radius:3px;background:var(--bar-track);margin-top:5px;overflow:hidden}
+  .rows .r-bar i{display:block;height:100%;border-radius:3px;background:var(--teal)}
+  .rows .r-bar i.kokken{background:var(--c-kokken)} .rows .r-bar i.bond{background:var(--c-bond)}
+  .rows .r-bar i.other{background:var(--c-other)} .rows .r-bar i.plain{background:var(--node-plain)}
+  /* breakdown tables with year-on-year column */
+  .b-head,.b-rows .r-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+    gap:4px 14px;align-items:baseline}
+  .b-head{color:var(--sub);font-size:.8rem;font-weight:700;
+    padding:4px 0 6px;border-bottom:1px solid var(--line)}
+  .b-head span:nth-child(2),.b-head span:nth-child(3){text-align:right}
+  .b-rows .r-name{min-width:0;overflow-wrap:anywhere}
+  .b-rows .r-amt{text-align:right;font-variant-numeric:tabular-nums}
+  .r-yoy{text-align:right;white-space:nowrap;font-weight:700;font-size:.9rem;
+    font-variant-numeric:tabular-nums}
+  .r-yoy .yoy-rate{font-weight:400;font-size:.85em}
+  .r-yoy.up{color:var(--teal-dark)}
+  .r-yoy.down{color:var(--down)}
+  .r-yoy.flat{color:var(--sub)}
+  /* lower sections */
+  section.block{margin-top:22px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .feature-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .feature{background:var(--card);border-radius:20px;padding:20px 22px;box-shadow:var(--shadow)}
+  .feature h3{margin:0 0 8px;font-size:1.05rem;line-height:1.5}
+  .feature p{margin:0;color:var(--sub);font-size:.93rem}
+  .feature .big{font-size:1.6rem;font-weight:800;color:var(--teal-dark);line-height:1.3}
+  .src-list{margin:8px 0;padding-left:1.2em}
+  .src-list li{margin:6px 0}
+  .src-list a{display:inline-block;padding:4px 0;min-height:32px}
+  .small{font-size:.88rem;color:var(--sub)}
+  footer{background:var(--footer);color:var(--footer-ink);padding:28px 16px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  footer .wrap{padding:0}
+  footer p{margin:0;font-size:.9rem;max-width:60em}
+  footer a{color:#9fe3cd}
+  @media (max-width:960px){
+    .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .flow-grid{grid-template-columns:minmax(0,1fr)}
+    .detail{position:static}
+    .two-col{grid-template-columns:minmax(0,1fr)}
+    .feature-grid{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:520px){
+    .wrap{padding:14px 12px 44px}
+    .panel{padding:18px 14px;border-radius:20px}
+    .stat{padding:16px}
+    .stat .label{min-height:0}
+    .b-head,.b-rows .r-top{gap:4px 8px}
+    .b-rows li{font-size:.88rem}
+    .r-yoy{font-size:.86rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="topnav" aria-label="ページ内メニュー">
+    <a class="primary" href="#flow">お金の流れ</a>
+    <a href="#breakdown">歳入・歳出の内訳</a>
+    <a href="#features">由布市の特徴</a>
+    <a href="#about">説明と出典</a>
+  </nav>
+
+  <h1>令和8年度 由布市 一般会計当初予算<span class="badge">β版・非公式</span></h1>
+  <p class="lead">由布市のお金は、どこから入って、何に使われるのか。市の予算資料をもとに、一般会計の当初予算（年度はじめの計画）を1枚の流れ図で見られるようにしました。</p>
+  <p class="notice"><strong>このページは由布市の公式サイトではありません。</strong>市民が予算資料を読み解いて作った非公式の可視化です。数字は<strong>当初予算</strong>で、年度途中の補正予算や、実際に使った額（決算）とは異なります。正確な数字は下の「説明と出典」の公式資料でご確認ください。</p>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="label">一般会計 当初予算</div>
+      <div class="value">271.4<small>億円</small></div>
+      <div class="note">前年度比 +25.4億円（+10.3%）<br>前年度 246.0億円</div>
+    </div>
+    <div class="stat">
+      <div class="label">うち 一般財源（使い道が原則として限定されないお金）</div>
+      <div class="value">136.9<small>億円</small></div>
+      <div class="note">予算全体の 50.4%</div>
+    </div>
+    <div class="stat">
+      <div class="label">市民1人あたりの予算</div>
+      <div class="value">81.0<small>万円</small></div>
+      <div class="note">人口 33,501人（令和8年1月1日・住民基本台帳）で割った概算</div>
+    </div>
+    <div class="stat">
+      <div class="label">市民1人あたりの市税</div>
+      <div class="value">14.1<small>万円</small></div>
+      <div class="note">市税 47.3億円（歳入全体の17.4%）</div>
+    </div>
+  </div>
+
+  <p class="insight insight-yoy">前年度比でいちばん増えたのは<b>衛生費（+11.5億円、+47.5%）</b>です。</p>
+
+  <p class="insight">由布市の歳入でいちばん大きいのは市税ではなく、<b>地方交付税 64.7億円（23.8%）</b>です。市税 47.3億円を上回り、国や県からのお金と借金（市債 34.4億円）への依存度が高いのが、観光地・中山間地域である由布市の財政の特徴です。</p>
+
+  <div class="flow-grid" id="flow">
+    <div class="panel">
+      <h2>どこから入って、何に使われるか</h2>
+      <p class="desc">左が収入（歳入）、まん中が財源の種類（使い道が限定されるかどうか）、右が目的別の支出（歳出の款）です。四角を押すとその流れだけが強調され、内訳が出ます。</p>
+      <p class="hint">図は横にスクロールできます →</p>
+      <div class="scroll-x">
+        <svg id="sankey" viewBox="0 0 880 840" role="img" aria-label="由布市一般会計当初予算の歳入から財源区分、歳出への流れ図"></svg>
+      </div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--c-general)"></span>一般財源（使い道が原則として限定されないお金）</span>
+        <span><span class="sw" style="background:var(--c-kokken)"></span>国・県支出金（使い道が決まっている）</span>
+        <span><span class="sw" style="background:var(--c-bond)"></span>地方債（市の借金）</span>
+        <span><span class="sw" style="background:var(--c-other)"></span>その他の特定財源（基金の取り崩し・使用料など）</span>
+      </div>
+      <button type="button" class="reset-btn" id="resetBtn">全部の流れを見る</button>
+      <p class="flow-note">この図は予算全体の財源構成を示したもので、個々の税収や収入がどの事業に充てられているかを直接示すものではありません。財源区分は予算書の「歳出の財源内訳」に基づいていますが、左（歳入）からまん中（財源区分）への配分の一部は、財源内訳の合計に合わせた推計です（国・県支出金や繰入金・寄附金の一部は一般財源として計上されています）。</p>
+      <p class="flow-note">由布市は令和8年度当初予算で市債（市の借金）を34.4億円計上しています。返済にあたる公債費は25.4億円です。</p>
+    </div>
+
+    <aside class="panel detail" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <section class="block" id="breakdown">
+    <div class="two-col">
+      <div class="panel">
+        <h2>歳入の内訳（全23款）</h2>
+        <p class="desc">どこから入ってくるか。金額の大きい順です。前年度比は令和7年度当初予算との比較です。</p>
+        <div class="b-head" aria-hidden="true"><span>款</span><span>金額（構成比）</span><span>前年度比</span></div>
+        <ul class="rows b-rows" id="revRows"></ul>
+      </div>
+      <div class="panel">
+        <h2>歳出の内訳（全14款）</h2>
+        <p class="desc">何に使われるか。バーの色は財源の内訳（一般財源／国・県／地方債／その他）です。前年度比は令和7年度当初予算との比較で、行を押すと流れ図でも強調されます。</p>
+        <div class="b-head" aria-hidden="true"><span>款</span><span>金額（構成比）</span><span>前年度比</span></div>
+        <ul class="rows b-rows" id="expRows"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="features">
+    <div class="panel" style="margin-bottom:14px">
+      <h2>数字から見える由布市の特徴</h2>
+      <p class="desc">令和8年度当初予算の構成から読み取れるポイントです。</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="big">交付税 ＞ 市税</div>
+        <h3>自前の税収より、国からの交付税が大きい</h3>
+        <p>地方交付税64.7億円（23.8%）が歳入の最大項目で、市税47.3億円（17.4%）を17.4億円上回ります。入湯税などを含む市税だけでは、予算の2割弱しかまかなえていません。</p>
+      </div>
+      <div class="feature">
+        <div class="big">民生費 27.6%</div>
+        <h3>支出の4分の1超が福祉・子育て・生活支援</h3>
+        <p>歳出最大は民生費74.9億円。うち39.5億円は国・県支出金で、児童手当や生活保護など国の制度に連動する支出が中心です。次いで総務費43.0億円、衛生費35.7億円、教育費31.9億円と続きます。</p>
+      </div>
+      <div class="feature">
+        <div class="big">災害復旧費 11.8億円</div>
+        <h3>災害復旧と借金が予算を押し上げている</h3>
+      <p>災害復旧費11.8億円のうち10.9億円は国・県支出金です。また衛生費35.7億円には地方債13.0億円が充てられ、市債全体は34.4億円（歳入の12.7%）。前年度比+10.3%の伸びの背景には、こうした投資・復旧系の支出があります。</p>
+      </div>
+      <div class="feature">
+        <div class="big">増分の約8割は衛生費・教育費</div>
+        <h3>予算の伸びは2つの款に集中している</h3>
+        <p>前年度比+25.4億円のうち、衛生費+11.5億円（+47.5%）と教育費+8.5億円（+36.5%）で約8割を占めます。収入側では県支出金+8.7億円（+34.2%）と市債+7.6億円（+28.6%）が増分の多くを支える形です。最大の民生費の増加は+1.4億円（+1.9%）にとどまります。なぜ衛生費・教育費が増えたかは、款別の数字だけでは分かりません。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block panel" id="about">
+    <h2>説明と出典</h2>
+    <p><strong>このページについて</strong><br>
+    由布市の令和8年度一般会計当初予算を、市民が非公式に可視化したβ版ページです。市の公式サイトではありません。特別会計（国民健康保険・介護保険など）や企業会計（水道・下水道）は含みません。</p>
+    <p><strong>数字の出典</strong></p>
+    <ul class="src-list">
+      <li>由布市「令和8年度 由布市予算の概要」（歳入・歳出の款別金額と前年度額）<br><a href="https://www.city.yufu.oita.jp/uploads/files/2026/02/ippannkaikei-gaiyou.pdf" target="_blank" rel="noopener">ippannkaikei-gaiyou.pdf（PDF）</a></li>
+      <li>由布市「一般会計当初予算書」（歳入・歳出の款別金額と財源内訳）<br><a href="https://www.city.yufu.oita.jp/uploads/files/2026/02/ippannkaikei-yosannsyo.pdf" target="_blank" rel="noopener">ippannkaikei-yosannsyo.pdf（PDF）</a></li>
+      <li>由布市公式サイト 予算ページ<br><a href="https://www.city.yufu.oita.jp/article_83351" target="_blank" rel="noopener">city.yufu.oita.jp/article_83351</a></li>
+      <li>人口 33,501人：総務省「住民基本台帳に基づく人口、人口動態及び世帯数調査」令和8年1月1日現在。市民1人あたりの金額はこの人口で割った概算です。</li>
+    </ul>
+    <p><strong>参考元とライセンス</strong></p>
+    <p>このページの構成は、平りさこさんの<a href="https://risako211.github.io/shinagawa-budget/" target="_blank" rel="noopener">「まるっと予算ナビ｜品川区」</a>を参考にしています。品川版は、山田ゆうじさんが作成した小諸市版<a href="https://thunder-19900512.github.io/komoro-budget/" target="_blank" rel="noopener">「まるっと予算ナビ@小諸」</a>をフォークしたもので、そのコードは<a href="https://spdx.org/licenses/preview/MIT.html#licenseText" target="_blank" rel="noopener">MIT License</a>で公開されています。イラスト等の素材は流用していません。掲載している数字は、由布市の公式資料によります。</p>
+    <p><strong>読み方の注意</strong></p>
+    <ul class="src-list">
+      <li>金額はすべて<strong>当初予算</strong>です。補正予算で増減し、決算（実際に使った額）とは異なります。</li>
+      <li>前年度比は、令和7年度一般会計当初予算（246.0億円）との比較です。増減額は億円で表示し、金額の小さい款は万円で表示しています。</li>
+      <li>財源区分（一般財源／国・県支出金／地方債／その他）は、予算書の「歳出の財源内訳」に基づきます。ただし左（歳入）からまん中（財源区分）への配分の一部は、財源内訳の合計に合わせた推計です。個々の収入がどの事業に充てられるかを直接示すものではありません。</li>
+      <li>流れ図の左側は、金額の小さい款を「譲与税・各種交付金等」「その他の収入」にまとめています。全23款の金額は上の「歳入の内訳」に掲載しています。</li>
+      <li>億円表示は小数第1位で四捨五入しているため、合計が総額と一致しない場合があります。正確な金額（千円）は各項目を押すと表示されます。</li>
+    </ul>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>このページは由布市の公式サイトではありません。数字の出典は由布市「令和8年度 由布市予算の概要」「一般会計当初予算書」です（「説明と出典」参照）。正確な数字は必ず出典の資料でご確認ください。</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var TOTAL = 27140557; // 千円
+  var POP = 33501;
+
+  function oku(v){ return (v/100000).toFixed(1); }
+  function pct(v){ return (v/TOTAL*100).toFixed(1); }
+  function sen(v){ return Math.round(v).toLocaleString("ja-JP") + "千円"; }
+  function perCapita(v){ return (v*1000/POP/10000).toFixed(1); } // 万円
+
+  /* ---------- data (千円) ---------- */
+  // 財源区分: general / kokken / bond / other
+  var MID = [
+    {id:"general", name:"一般財源", value:13687886, cls:"general",
+     desc:"使い道が原則として限定されないお金。地方交付税や市税などが中心で、市が比較的自由に配分できます。"},
+    {id:"kokken", name:"国・県支出金", value:7528273, cls:"kokken",
+     desc:"国や県から、使い道を指定されて入ってくる補助金・負担金など。児童手当や生活保護、災害復旧など国の制度に連動する支出に多く充てられます。"},
+    {id:"bond", name:"地方債", value:3437200, cls:"bond",
+     desc:"市の借金（市債）。道路や施設の整備など、長く使うものへの投資に充てられ、将来の市民も含めて返済していきます。"},
+    {id:"other", name:"その他の特定財源", value:2487198, cls:"other",
+     desc:"基金の取り崩し（繰入金）、寄附金、使用料・手数料など、特定の目的に充てられるお金です。"}
+  ];
+  var midById = {}; MID.forEach(function(m){ midById[m.id]=m; });
+
+  // 歳入（流れ図用に一部集約）。group: どの財源区分として扱うか
+  // kokken/other グループは財源内訳合計に合わせて比例配分し、差額は一般財源へ（推計）
+  var LEFT = [
+    {id:"koufuzei", name:"地方交付税", value:6472117, group:"general",
+     desc:"国税の一部が、自治体間の財源の偏りをならすために国から配分されるお金。由布市の歳入で最大の項目です。"},
+    {id:"shizei", name:"市税", value:4728321, group:"general",
+     desc:"市民税・固定資産税・入湯税など、市が直接集める税金。歳入全体の17.4%です。"},
+    {id:"kokko", name:"国庫支出金", value:4300288, group:"kokken",
+     desc:"国から、使い道を指定されて入る補助金・負担金など。"},
+    {id:"shisai", name:"市債（借金）", value:3437200, group:"bond",
+     desc:"市が金融機関などから借り入れるお金。歳入の12.7%を占めます。"},
+    {id:"ken", name:"県支出金", value:3410490, group:"kokken",
+     desc:"大分県から、使い道を指定されて入る補助金・負担金など。"},
+    {id:"kuriire", name:"繰入金", value:1496693, group:"other",
+     desc:"基金（市の貯金）の取り崩しなど、他の会計・基金から繰り入れるお金。"},
+    {id:"shouhi", name:"地方消費税交付金", value:1031409, group:"general",
+     desc:"消費税の一部が県から市に配分されるお金。"},
+    {id:"kifu", name:"寄附金", value:1006572, group:"other",
+     desc:"ふるさと納税などを含む寄附金。"},
+    {id:"sonota-shunyu", name:"その他の収入", value:774716, group:"other",
+     desc:"分担金及び負担金、使用料及び手数料、財産収入、繰越金、諸収入の合計。"},
+    {id:"jouto", name:"譲与税・各種交付金等", value:482751, group:"general",
+     desc:"地方譲与税、利子割・配当割・株式等譲渡所得割・法人事業税・ゴルフ場利用税・環境性能割の各交付金、地方特例交付金などの合計。"}
+  ];
+
+  // 歳出: [名前, 総額, 国県, 地方債, その他, 一般, 説明, 前年度比増減額（千円）]
+  var EXP_RAW = [
+    ["民生費",7485916,3952987,44000,139551,3349378,"子育て支援、福祉、生活保護など、暮らしを支える支出。歳出最大の項目です。",140767],
+    ["総務費",4296659,303079,218900,1234979,2539701,"市役所の運営、企画、徴税、選挙など、市政全般の管理にかかる支出。",-114989],
+    ["衛生費",3566158,708797,1298600,339380,1219381,"ごみ処理、保健、医療、環境など。地方債13.0億円が充てられています。",1148466],
+    ["教育費",3186430,454447,621600,413100,1697283,"小・中学校、公民館、図書館、文化・スポーツなど教育全般の支出。",851531],
+    ["公債費",2544351,0,0,71459,2472892,"過去に借りた市債の返済（元金と利子）。",18963],
+    ["土木費",1875880,253207,1005200,108079,509394,"道路・橋・河川・公園などの整備と維持管理。",9649],
+    ["農林水産業費",1433396,752906,104900,49536,526054,"農業・林業・水産業の振興や、農地・林道の整備など。",287829],
+    ["災害復旧費",1175771,1089056,45700,18967,22048,"災害で被災した道路や農地などの復旧。9割超が国・県支出金です。",124866],
+    ["消防費",929085,13624,98300,25790,791371,"消防・救急、防災対策など。",-50898],
+    ["諸支出金",243647,0,0,40922,202725,"基金への積立金など、他の項目に当てはまらない支出。",129859],
+    ["商工費",201103,170,0,45434,155499,"観光や商工業の振興など。湯布院の観光関連もここに含まれます。",-9322],
+    ["議会費",164225,0,0,1,164224,"市議会の運営にかかる支出。",-498],
+    ["予備費",30000,0,0,0,30000,"想定外の支出に備える予備のお金。",0],
+    ["労働費",7936,0,0,0,7936,"労働・雇用に関する支出。",500]
+  ];
+  var RIGHT = EXP_RAW.map(function(r,i){
+    return {id:"exp"+i, name:r[0], value:r[1],
+      splits:{kokken:r[2], bond:r[3], other:r[4], general:r[5]}, desc:r[6], yoy:r[7]};
+  });
+
+  // 歳入 全23款（表用）: [名前, 金額, 前年度比増減額（千円）]
+  var REV_ALL = [
+    ["地方交付税",6472117,122189],["市税",4728321,174127],["国庫支出金",4300288,336284],["市債",3437200,764300],
+    ["県支出金",3410490,868904],["繰入金",1496693,155636],["地方消費税交付金",1031409,164045],["寄附金",1006572,3095],
+    ["地方譲与税",261351,-20340],["使用料及び手数料",242077,20713],["繰越金",220000,0],["諸収入",145738,-74993],
+    ["分担金及び負担金",105493,16898],["法人事業税交付金",77285,3498],["財産収入",61408,-7614],
+    ["地方特例交付金",55665,16402],["ゴルフ場利用税交付金",28151,-88],["株式等譲渡所得割交付金",19828,2509],
+    ["配当割交付金",14558,3889],["国有提供施設等所在市町村助成交付金",10390,0],["利子割交付金",7733,6136],
+    ["環境性能割交付金",4114,-18867],["交通安全対策特別交付金",3676,0]
+  ];
+
+  /* ---------- links ---------- */
+  // 左→まん中: kokken/other グループは財源内訳合計に比例配分、差額は一般財源（推計）
+  var groupTotal = {kokken:0, other:0};
+  LEFT.forEach(function(n){ if(groupTotal[n.group]!==undefined) groupTotal[n.group]+=n.value; });
+  LEFT.forEach(function(n){
+    n.splits = {general:0, kokken:0, bond:0, other:0};
+    if(n.group==="general" || n.group==="bond"){
+      n.splits[n.group] = n.value;
+    }else{
+      var main = n.value * (midById[n.group].value / groupTotal[n.group]);
+      n.splits[n.group] = main;
+      n.splits.general = n.value - main;
+    }
+  });
+
+  var links = []; // {from, to, value, cls}
+  LEFT.forEach(function(n){
+    MID.forEach(function(m){
+      if(n.splits[m.id] > 0) links.push({from:n.id, to:m.id, value:n.splits[m.id], cls:m.cls});
+    });
+  });
+  RIGHT.forEach(function(n){
+    MID.forEach(function(m){
+      if(n.splits[m.id] > 0) links.push({from:m.id, to:n.id, value:n.splits[m.id], cls:m.cls});
+    });
+  });
+
+  var nodeById = {};
+  LEFT.forEach(function(n){ n.col="left"; nodeById[n.id]=n; });
+  MID.forEach(function(n){ n.col="mid"; nodeById[n.id]=n; });
+  RIGHT.forEach(function(n){ n.col="right"; nodeById[n.id]=n; });
+
+  /* ---------- sankey layout ---------- */
+  var W=880, H=840, NODE_W=14;
+  var colX = {left:216, mid:438, right:652};
+  var cols = {left:LEFT, mid:MID, right:RIGHT};
+  var gaps = {left:16, mid:22, right:11};
+  var maxGapTotal = Math.max(
+    (LEFT.length-1)*gaps.left, (MID.length-1)*gaps.mid, (RIGHT.length-1)*gaps.right);
+  var scale = (H - 24 - maxGapTotal) / TOTAL;
+
+  Object.keys(cols).forEach(function(col){
+    var nodes = cols[col];
+    var colH = TOTAL*scale + (nodes.length-1)*gaps[col];
+    var y = (H - colH)/2;
+    nodes.forEach(function(n){
+      n.x = colX[col]; n.y = y; n.h = Math.max(n.value*scale, 2.5);
+      y += n.value*scale + gaps[col];
+      n.outY = n.y; n.inY = n.y;
+    });
+  });
+  // link vertical offsets: sort by counterpart position to reduce crossing
+  links.forEach(function(l){ l.h = Math.max(l.value*scale, 1); });
+  ["left","mid"].forEach(function(col){
+    cols[col].forEach(function(n){
+      links.filter(function(l){return l.from===n.id;})
+        .sort(function(a,b){return nodeById[a.to].y - nodeById[b.to].y;})
+        .forEach(function(l){ l.y0 = n.outY; n.outY += l.value*scale; });
+    });
+  });
+  ["mid","right"].forEach(function(col){
+    cols[col].forEach(function(n){
+      links.filter(function(l){return l.to===n.id;})
+        .sort(function(a,b){return nodeById[a.from].y - nodeById[b.from].y;})
+        .forEach(function(l){ l.y1 = n.inY; n.inY += l.value*scale; });
+    });
+  });
+
+  var svg = document.getElementById("sankey");
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    var e = document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  var linkEls = [];
+  links.forEach(function(l){
+    var x0 = nodeById[l.from].x + NODE_W, x1 = nodeById[l.to].x;
+    var mx = (x0+x1)/2;
+    var d = "M"+x0+","+l.y0+
+      " C"+mx+","+l.y0+" "+mx+","+l.y1+" "+x1+","+l.y1+
+      " L"+x1+","+(l.y1+l.h)+
+      " C"+mx+","+(l.y1+l.h)+" "+mx+","+(l.y0+l.h)+" "+x0+","+(l.y0+l.h)+" Z";
+    var p = el("path", {d:d, "class":"flow-path f-"+l.cls, opacity:"0.42"});
+    p.dataset.from = l.from; p.dataset.to = l.to;
+    svg.appendChild(p);
+    linkEls.push(p);
+  });
+
+  var selected = null;
+  var nodeEls = {};
+  Object.keys(cols).forEach(function(col){
+    cols[col].forEach(function(n){
+      var g = el("g", {});
+      var cls = (col==="mid") ? "n-"+n.cls : "n-plain";
+      var rect = el("rect", {x:n.x, y:n.y, width:NODE_W, height:n.h, rx:2,
+        "class":"node-rect "+cls, tabindex:"0", role:"button",
+        "aria-label": n.name+" "+oku(n.value)+"億円。押すと内訳を表示"});
+      rect.addEventListener("click", function(){ select(selected===n.id ? null : n.id); });
+      rect.addEventListener("keydown", function(ev){
+        if(ev.key==="Enter" || ev.key===" "){ ev.preventDefault(); select(selected===n.id ? null : n.id); }
+      });
+      g.appendChild(rect);
+      nodeEls[n.id] = rect;
+
+      var midY = n.y + n.h/2;
+      var labelY = Math.max(14, Math.min(H-22, midY));
+      var tx, anchor;
+      if(col==="left"){ tx = n.x - 10; anchor = "end"; }
+      else if(col==="mid"){ tx = n.x + NODE_W + 10; anchor = "start"; }
+      else { tx = n.x + NODE_W + 10; anchor = "start"; }
+      var t1 = el("text", {x:tx, y:labelY-2, "text-anchor":anchor, "class":"node-label"});
+      t1.textContent = n.name;
+      var t2 = el("text", {x:tx, y:labelY+14, "text-anchor":anchor, "class":"node-amt"});
+      t2.textContent = oku(n.value) + "億円";
+      // 小さいノードはラベルが重なるため、右列の小項目は1行にまとめる
+      if(col==="right" && n.h < 26){
+        t1.setAttribute("y", labelY+4);
+        t1.textContent = n.name + "　" + oku(n.value) + "億円";
+        g.appendChild(t1);
+      }else{
+        g.appendChild(t1); g.appendChild(t2);
+      }
+      svg.appendChild(g);
+    });
+  });
+
+  /* ---------- detail panel ---------- */
+  var detail = document.getElementById("detail");
+  function rowsHtml(items){
+    // items: {name, value, cls}
+    var max = Math.max.apply(null, items.map(function(i){return i.value;}).concat([1]));
+    return '<ul class="rows">' + items.map(function(i){
+      return '<li><div class="r-top"><span>'+i.name+'</span><span class="r-amt">'+oku(i.value)+'億円</span></div>'+
+        '<div class="r-bar"><i class="'+(i.cls||"")+'" style="width:'+Math.max(i.value/max*100,1.5)+'%"></i></div></li>';
+    }).join("") + "</ul>";
+  }
+
+  function showDefault(){
+    var topExp = RIGHT.slice(0,6).map(function(n){return {name:n.name, value:n.value, cls:"plain"};});
+    var topRev = LEFT.slice(0,5).map(function(n){return {name:n.name, value:n.value, cls:"plain"};});
+    detail.innerHTML =
+      '<div class="kind">全体</div><h3>一般会計 当初予算</h3>'+
+      '<div class="amount">271.4<small>億円</small></div>'+
+      '<div class="sub">'+sen(TOTAL)+' ／ 前年度比 +10.3%<br>市民1人あたり '+perCapita(TOTAL)+'万円（概算）</div>'+
+      '<p class="body">図の四角（収入・財源・款）を押すと、ここに内訳が出ます。</p>'+
+      '<h4>金額の大きい支出（歳出の款）</h4>' + rowsHtml(topExp) +
+      '<h4>金額の大きい収入（歳入）</h4>' + rowsHtml(topRev);
+  }
+
+  function showNode(n){
+    var kind = n.col==="left" ? "収入（歳入）" : n.col==="mid" ? "財源の種類" : "支出（歳出の款）";
+    var html =
+      '<div class="kind">'+kind+'</div><h3>'+n.name+'</h3>'+
+      '<div class="amount">'+oku(n.value)+'<small>億円</small></div>'+
+      '<div class="sub">'+sen(n.value)+' ／ 全体の '+pct(n.value)+'%<br>市民1人あたり '+perCapita(n.value)+'万円（概算）</div>'+
+      (n.desc ? '<p class="body">'+n.desc+'</p>' : "");
+
+    if(n.col==="left"){
+      var items = MID.filter(function(m){return n.splits[m.id]>0.5;})
+        .map(function(m){return {name:m.name+"として", value:n.splits[m.id], cls:m.cls};});
+      html += '<h4>財源区分への配分</h4>' + rowsHtml(items);
+      if(items.length>1) html += '<p class="small">配分は財源内訳の合計に合わせた推計です。</p>';
+    }else if(n.col==="right"){
+      var items2 = MID.filter(function(m){return n.splits[m.id]>0.5;})
+        .sort(function(a,b){return n.splits[b.id]-n.splits[a.id];})
+        .map(function(m){return {name:m.name, value:n.splits[m.id], cls:m.cls};});
+      html += '<h4>財源の内訳</h4>' + rowsHtml(items2);
+    }else{
+      var incoming = LEFT.filter(function(l){return l.splits[n.id]>0.5;})
+        .sort(function(a,b){return b.splits[n.id]-a.splits[n.id];})
+        .map(function(l){return {name:l.name, value:l.splits[n.id], cls:n.cls};});
+      var outgoing = RIGHT.filter(function(r){return r.splits[n.id]>0.5;})
+        .sort(function(a,b){return b.splits[n.id]-a.splits[n.id];})
+        .map(function(r){return {name:r.name, value:r.splits[n.id], cls:n.cls};});
+      html += '<h4>どこから入るか</h4>' + rowsHtml(incoming);
+      html += '<h4>何に使われるか</h4>' + rowsHtml(outgoing);
+    }
+    detail.innerHTML = html;
+  }
+
+  function connected(id){
+    var set = {};
+    set[id] = true;
+    links.forEach(function(l){
+      if(l.from===id) set[l.to]=true;
+      if(l.to===id) set[l.from]=true;
+      // まん中を選んだときは両側、端を選んだときはまん中経由の反対側も薄く残す
+    });
+    if(nodeById[id].col!=="mid"){
+      var mids = Object.keys(set).filter(function(k){return nodeById[k].col==="mid";});
+      links.forEach(function(l){
+        if(mids.indexOf(l.from)>=0) set[l.to]=true;
+        if(mids.indexOf(l.to)>=0) set[l.from]=true;
+      });
+    }
+    return set;
+  }
+
+  function select(id){
+    selected = id;
+    if(!id){
+      linkEls.forEach(function(p){ p.setAttribute("opacity","0.42"); });
+      Object.keys(nodeEls).forEach(function(k){ nodeEls[k].setAttribute("opacity","1"); });
+      showDefault();
+      return;
+    }
+    var set = connected(id);
+    linkEls.forEach(function(p){
+      var direct = (p.dataset.from===id || p.dataset.to===id);
+      var via = set[p.dataset.from] && set[p.dataset.to];
+      p.setAttribute("opacity", direct ? "0.85" : via ? "0.18" : "0.05");
+    });
+    Object.keys(nodeEls).forEach(function(k){
+      nodeEls[k].setAttribute("opacity", set[k] ? "1" : "0.35");
+    });
+    showNode(nodeById[id]);
+  }
+  document.getElementById("resetBtn").addEventListener("click", function(){ select(null); });
+  showDefault();
+
+  /* ---------- tables ---------- */
+  function fmtDelta(d){
+    if(d===0) return "±0";
+    var sign = d>0 ? "+" : "−", abs = Math.abs(d);
+    if(abs>=10000) return sign + (abs/100000).toFixed(1) + "億円";
+    var man = abs/10; // 千円 → 万円
+    return sign + (man%1===0 ? man.toFixed(0) : man.toFixed(1)) + "万円";
+  }
+  function yoyHtml(value, delta){
+    var prev = value - delta;
+    var rate = prev ? Math.abs(delta/prev*100) : 0;
+    var cls = delta>0 ? "up" : delta<0 ? "down" : "flat";
+    var rateText = delta===0 ? "0.0%" :
+      (delta>0 ? "+" : "−") + rate.toFixed(1) + "%";
+    return '<span class="r-yoy '+cls+'" aria-label="前年度比 '+fmtDelta(delta)+'、'+rateText+'">'+
+      fmtDelta(delta)+' <span class="yoy-rate">('+rateText+')</span></span>';
+  }
+
+  var revMax = REV_ALL[0][1];
+  document.getElementById("revRows").innerHTML = REV_ALL.map(function(r){
+    return '<li><div class="r-top"><span class="r-name">'+r[0]+'</span><span class="r-amt">'+oku(r[1])+'億円 <span style="color:var(--sub);font-weight:400">('+pct(r[1])+'%)</span></span>'+yoyHtml(r[1],r[2])+'</div>'+
+      '<div class="r-bar"><i class="plain" style="width:'+Math.max(r[1]/revMax*100,1.5)+'%"></i></div></li>';
+  }).join("");
+
+  var expMax = RIGHT[0].value;
+  var expRows = document.getElementById("expRows");
+  expRows.innerHTML = RIGHT.map(function(n){
+    var segs = MID.filter(function(m){return n.splits[m.id]>0;}).map(function(m){
+      var w = n.splits[m.id]/n.value*100;
+      var color = m.id==="general" ? "var(--c-general)" : m.id==="kokken" ? "var(--c-kokken)" :
+                  m.id==="bond" ? "var(--c-bond)" : "var(--c-other)";
+      return '<i style="display:block;height:100%;width:'+w+'%;background:'+color+'"></i>';
+    }).join("");
+    return '<li><button type="button" data-exp="'+n.id+'" style="all:unset;display:block;width:100%;cursor:pointer;min-height:36px;padding:2px 0" aria-label="'+n.name+'を流れ図で強調">'+
+      '<span class="r-top"><span class="r-name">'+n.name+'</span>'+
+      '<span class="r-amt">'+oku(n.value)+'億円 <span style="color:var(--sub);font-weight:400">('+pct(n.value)+'%)</span></span>'+yoyHtml(n.value,n.yoy)+'</span>'+
+      '<span style="display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--bar-track);margin-top:5px;width:'+Math.max(n.value/expMax*100,4)+'%">'+segs+'</span>'+
+      '</button></li>';
+  }).join("");
+  expRows.querySelectorAll("button[data-exp]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      select(btn.dataset.exp);
+      document.getElementById("flow").scrollIntoView({behavior:"smooth", block:"start"});
+    });
+  });
+})();
+</script>
+</body>
+</html>
